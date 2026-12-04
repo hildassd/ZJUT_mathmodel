@@ -1,0 +1,1495 @@
+% 作者来自sysu，如果想了解讨论数模比赛的更多内容和信息（例如ai提示词），可以访问个人主页https://github.com/sleepyy-dog/Survival-Handbook-by-KOKO
+
+% 总体内容是和全国大学生数学建模高度相关的，在此之外还加入一点对于华数杯等中文赛的微调（国赛可以直接去掉）。
+
+% 可能这个模板的话有点多，但是相信如果认真全都看下来对于数模新手和老手都会有帮助。
+
+% 建议将此模板在overleaf或者texpage等在线编辑器编译
+
+% 在vscode等本地ide中运行会遇到的一个问题是中文文件名不兼容，总之bug挺多，不建议
+
+% 请使用 xelatex 来编辑！！！！！！！！！
+\PassOptionsToPackage{quiet}{xeCJK}
+\documentclass[withoutpreface,bwprint]{cumcmthesis}
+\input{structure}
+\providecommand{\upside}[1]{\upcite{#1}}
+\usepackage{xltabular}  
+\usepackage{booktabs}    
+% 论文标题
+ 
+\title{基于随机几何连通与概率反演的微构体导电介质填充优化研究} 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+% 这个栏目模块是用于在一些要求的比赛例如华数杯，会要求你有此栏目，国赛不需要可以直接注释掉
+
+\maketitle
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 摘要
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{abstract}
+
+微构体中导电介质的空间分布与填充方式直接影响其宏观导通性能。由于介质在三维空间中存在随机取向、相互贯穿及局部连接等复杂关系，微构体导通状态难以通过简单体积分数直接判断。本文围绕介质A、B的几何导通、随机贯通概率、临界填充量及材料成本优化问题，构建由确定性判定逐步扩展至随机概率优化的递进式模型。
+
+\textbf{针对问题一，}建立\textbf{有限圆柱几何距离模型与图连通判定模型}。根据有限圆柱实体间最短距离确定局部导通关系，并将介质抽象为图节点、导通关系抽象为图边，通过跨越左右带电面的连通路径判断微构体是否导通。计算得到三个微构体的导通状态分别为$(0,1,1)$，即组1不导通，组2和组3导通。
+
+\textbf{针对问题二，}在问题一导通判据基础上建立\textbf{Monte Carlo导通概率模型}。采用\textbf{空间点布尔并集}估计实际填充体积分数，并利用\textbf{Wilson置信区间}控制概率估计误差。经1100次模拟，介质A体积分数为$0.50\%$、$0.60\%$、$0.70\%$和$1.00\%$时，导通概率分别为$8.00\%$、$23.00\%$、$47.91\%$和$99.55\%$，表明导通概率随填充量增加呈明显非线性增长。
+
+\textbf{针对问题三，}建立\textbf{单调概率反演模型（MPI-AMC）}。利用导通概率随介质填充量单调不减的物理性质进行\textbf{保序修正与自适应抽样}，在$90\%$概率附近反演最低填充量。结果表明，$0.87\%$和$0.88\%$对应导通概率分别为$88.84\%$和$90.20\%$，故满足题目精度要求的最低填充量为$0.88\%$；若采用95\%置信下限约束，则稳健填充量为$0.89\%$。
+
+\textbf{针对问题四，}建立\textbf{公共随机数可行边界成本优化模型}。利用同一随机场景下的介质前缀构造临界导通曲线，将二维整数概率优化转化为沿$90\%$可行边界的一维成本搜索。2000个随机场景下，最低成本方案为\textbf{594根A与131个B}，总成本为\textbf{9.0368元}；若采用Wilson 95\%稳健约束，则推荐602根A与137个B，总成本为9.1656元。结果表明，A主要形成长程导电骨架，B以较低成本补充局部连接，二者混合填充能够提高材料经济性。
+
+综上，本文建立了“确定性导通判定--随机概率估计--临界填充量反演--混合介质成本优化”的统一建模体系，为随机导电微构体的可靠填充与经济设计提供了定量依据。
+
+\keywords{有限圆柱距离\quad Monte Carlo模拟\quad 导通概率\quad 概率反演\quad 公共随机数\quad 成本优化}
+
+\end{abstract}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 一、问题重述
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{问题重述}
+
+\subsection{问题背景}
+
+导电微构体由大量随机分布的导电介质组成，
+其宏观导通能力取决于介质之间能否通过局部接触或近距离作用，
+形成贯穿两个带电表面的完整通路。
+当两个导电介质之间，或导电介质与带电表面之间的最短距离不超过
+$1.8\,\mathrm{nm}$时，二者视为导通。
+
+由于介质在三维空间中的位置和方向具有随机性，
+不同介质还允许发生相交、贯穿和重叠，
+因此微构体的整体导通不能简单由介质数量或名义填充率确定，
+而与随机空间网络的连通结构密切相关；已有导电高分子复合材料研究也表明，
+填料的空间分布及微纳导电网络构型会显著影响逾渗阈值与导电性能\upside{cn_perc1,cn_perc2}。
+题目进一步给出圆柱形介质A和球形介质B及其材料成本，
+需要从几何结构、随机概率和材料经济性三个层面研究导电介质的合理填充方案。
+
+\subsection{问题提出}
+
+根据题目给出的微构体结构、介质尺寸及导通判据，
+本文需要依次解决以下四个问题：
+
+\textbf{问题1：}
+在微构体中仅存在介质A，且三组介质A的位置坐标已经给定的条件下，
+根据介质之间及介质与带电表面之间的距离关系，
+分别判断三个微构体是否形成完整的跨电极导通路径。
+
+\textbf{问题2：}
+当介质A的位置和空间方向随机生成时，
+分别计算体积分数为$0.50\%$、$0.60\%$、$0.70\%$和$1.00\%$
+时微构体的导通概率，并分析填充量与导通概率之间的变化规律。
+
+\textbf{问题3：}
+在仅填充介质A的条件下，
+以微构体导通概率不低于$90\%$为约束，
+反求满足要求的最低介质A填充量，
+并将结果精确到百分号后两位。
+
+\textbf{问题4：}
+同时允许填充圆柱形介质A和球形介质B，
+在二者单位体积成本不同的条件下，
+以导通概率不低于$90\%$为约束，
+确定两种介质的合理填充数量，使总材料成本最低。
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 二、问题分析
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{问题分析}
+
+\subsection{问题一分析}
+
+问题一属于确定性三维几何连通判定问题。
+单纯比较圆柱轴线距离不能完整表示有限平底圆柱之间的实际间隙，
+因此首先需要建立有限圆柱实体距离模型，
+准确判断任意两根介质是否满足$1.8\,\mathrm{nm}$的局部导通条件。
+在得到所有局部连接关系后，
+可将每根介质视为节点、局部导通关系视为边，
+从而将复杂的三维几何问题转换为图网络中的跨域连通问题。
+因此，本问按照
+“\textbf{几何距离判定--导通网络构建--左右电极连通搜索}”
+的思路完成导通判断。
+
+\subsection{问题二分析}
+
+问题二由确定性构型扩展到随机构型，
+目标由判断“是否导通”转变为估计“多大概率导通”。
+由于介质允许相互贯穿，
+名义圆柱体积之和不能直接代表实际填充体积，
+因此需要通过布尔并集刻画真实空间占据率。
+同时，单个随机微构体只能产生一次$0$--$1$导通结果，
+必须通过大量独立随机试验估计总体概率，这与Monte Carlo方法通过重复随机抽样逼近复杂系统统计量的基本思路一致\upside{cn_mc}。
+故可将问题一的确定性导通模型作为单次试验内核，
+通过Monte Carlo重复模拟获得不同填充率下的导通概率，
+并利用置信区间评价概率估计的随机误差。
+
+\subsection{问题三分析}
+
+问题三是在问题二基础上的概率阈值反演问题。
+其目标不再是求给定填充率对应的导通概率，
+而是寻找满足$p(\phi)\geq0.90$
+时的最小填充体积分数$\phi$。
+由于导通概率由随机三维空间网络共同决定，
+难以得到显式解析函数。
+但从物理上看，增加介质不会破坏已经形成的导通路径，
+故$p(\phi)$应随$\phi$单调不减。
+因此，可利用该单调性在$90\%$概率附近加密模拟，
+并寻找首个满足概率约束的填充节点，
+从而实现最低填充量的反演。
+
+\subsection{问题四分析}
+
+问题四在随机导通模型基础上进一步引入A、B两种介质形态及不同材料价格，
+本质上属于带概率约束的整数成本优化问题。
+若直接枚举全部$(n_A,n_B)$组合并分别进行随机模拟，
+二维候选空间较大且会产生大量重复计算。
+
+考虑到同一随机场景内增加A或B均不会降低导通性，
+可固定A数量，求该场景下首次导通所需的最小B数量，
+再利用大量随机场景的临界B数量构造$90\%$概率可行边界。
+由于固定A后继续增加B只会增加材料成本，
+全局最优方案必然位于该可行边界上。
+因此，可将二维整数概率优化问题降维为沿可行边界的一维成本比较，
+在保证导通可靠性的同时寻找最低成本填充方案。
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 三、模型假设
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{模型假设}
+
+为突出影响微构体导通与材料优化的主要因素，并保证模型可计算，
+作如下假设：
+
+\begin{itemize}[itemindent=2em]
+
+\item \textbf{假设1：}
+介质几何形态保持不变。
+介质A始终视为尺寸固定的有限直圆柱，
+介质B视为尺寸固定的球体；
+介质发生相交或贯穿时不产生几何形变。
+
+\item \textbf{假设2：}
+随机介质独立生成。
+在随机仿真中，不同介质的空间位置相互独立，
+介质A的空间方向在单位球面上均匀分布；
+不同Monte Carlo随机场景之间相互独立。
+
+\item \textbf{假设3：}
+微构体的局部导通仅由几何距离决定。
+当介质之间或介质与带电表面之间的最短距离不超过
+$1.8\,\mathrm{nm}$时视为导通，
+不进一步考虑接触电阻、电场强度及温度变化等因素。
+
+\item \textbf{假设4：}
+在同一随机场景中，新增介质只增加可能的导通节点和连接关系，
+不会改变已经生成介质的位置和几何状态，
+因此微构体导通状态关于介质数量或填充量具有单调性。
+
+\end{itemize}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 四、符号说明
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{符号说明}
+
+本文涉及的主要符号及其含义如表\ref{tab:symbols}所示。
+
+\renewcommand{\arraystretch}{1.08}
+\begin{xltabular}{\textwidth}{
+    >{\centering\arraybackslash}p{2.2cm}
+    X
+    >{\centering\arraybackslash}p{2.6cm}}
+
+% 首页表头：包含标题、标签和表头
+\caption{主要符号说明}
+\label{tab:symbols}\\
+\toprule
+符号 & 说明 & 单位 \\
+\midrule
+\endfirsthead
+
+% 后续每页自动重复的表头
+\toprule
+符号 & 说明 & 单位 \\
+\midrule
+\endhead
+
+% 每页底部的续页提示（不需要可直接删除此块）
+\midrule
+\multicolumn{3}{r}{\footnotesize 续下页}
+\endfoot
+
+% 最后一页的底部底线
+\bottomrule
+\endlastfoot
+
+% 以下为原表格全部内容，完全未改动
+$L$ & 微构体边长 & $\mathrm{nm}$或$\mu\mathrm{m}$ \\
+
+$l_A$ & 介质A的轴向长度 & $\mathrm{nm}$ \\
+
+$r_A$ & 介质A的圆柱半径 & $\mathrm{nm}$ \\
+
+$r_B$ & 介质B的球半径 & $\mu\mathrm{m}$ \\
+
+$d_0$ & 介质间及介质与带电面的最大允许导通间隙 & $\mathrm{nm}$ \\
+
+$\mathcal C_i$ & 第$i$根介质A对应的有限圆柱实体 & -- \\
+
+$d_{ij}$ & 第$i,j$个介质实体之间的最短距离 & $\mathrm{nm}$ \\
+
+$G=(V,E)$ & 介质局部导通关系构成的无向图 & -- \\
+
+$Y$ & 微构体整体导通状态，导通为1，否则为0 & -- \\
+
+$\phi$ & 导电介质实际填充体积分数 & $\%$ \\
+
+$N_m(\phi)$ & 第$m$次随机试验达到填充率$\phi$所需的介质数量 & 根 \\
+
+$K$ & 布尔并集体积分数估计所用空间随机点数 & 个 \\
+
+$M$ & Monte Carlo随机试验次数 & 次 \\
+
+$p(\phi)$ & 填充率为$\phi$时的真实导通概率 & -- \\
+
+$\widehat p$ & Monte Carlo得到的经验导通概率 & -- \\
+
+$n_A$ & 问题四中介质A的填充数量 & 根 \\
+
+$n_B$ & 问题四中介质B的填充数量 & 个 \\
+
+$c_A$ & 单个介质A的材料投入成本 & 元/根 \\
+
+$c_B$ & 单个介质B的材料投入成本 & 元/个 \\
+
+$T_m(a)$ & 第$m$个场景中A数量为$a$时首次导通所需的B数量 & 个 \\
+
+$b_P(a)$ & A数量为$a$时满足$90\%$经验导通率的最小B数量 & 个 \\
+
+$C$ & A、B混合填充方案的总材料成本 & 元 \\
+
+\end{xltabular}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 模型的评价
+% 放在四问正文之后、参考文献之前
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{问题一模型的建立与求解}
+
+\subsection{数据预处理}
+对三组原始坐标数据按组逐行读取，剔除表头、空行及所有非数值行，仅保留有效坐标条目；将每行6个数值依次拆分为两个三维端点坐标 $p_i=(x_1,y_1,z_1)$ 与 $q_i=(x_2,y_2,z_2)$，同步校验所有坐标值是否落在 $[-5000,5000]$ 区间内，同时记录端点恰好处于边界上的介质；最终对全部有效数据行按原始顺序从1开始统一编号。
+
+\subsection{模型建立}
+
+\subsubsection{模型组合思路}
+
+本问给出三组介质A的确定性空间位置，目标是判断左右带电面之间是否存在完整导电通路。建模关键包含两个层次：首先依据有限圆柱实体间距确定局部导通关系，再判断这些局部连接能否形成跨越左右带电面的连通簇。因此，本文采用“\textbf{有限圆柱几何距离模型 + 图连通判定}”的组合框架，将连续三维几何关系转化为离散导通网络。
+
+题目给出的微构体边长$L=10000\,\mathrm{nm}$、介质A长度$l_A=5000\,\mathrm{nm}$、半径$r=30\,\mathrm{nm}$及允许导通间隙$d_0=1.8\,\mathrm{nm}$均为已知物理常数，不需要参数拟合；数值计算中的$10^{-7}$仅用于吸收浮点误差。后续先由几何模型生成可靠的局部导通边，再利用图搜索完成整体导通判断。
+
+\subsubsection{介质几何表示与局部导通条件}
+
+以微构体中心为原点，计算区域为
+\begin{equation}
+\Omega=[-5000,5000]^3.
+\label{eq:q1-domain-opt}
+\end{equation}
+若圆柱越过边界，则按题目规则在边界处截断，并将越界部分沿相应方向平移$10000\,\mathrm{nm}$至对侧。题目允许介质相交、贯穿和重叠，因此不对重叠数据作异常删除。
+
+设第$i$根介质的轴线端点为$P_{i1},P_{i2}$，则
+\begin{equation}
+\boldsymbol v_i=P_{i2}-P_{i1},\qquad
+l_i=\|\boldsymbol v_i\|_2,\qquad
+\boldsymbol p_i(s)=P_{i1}+s\boldsymbol v_i,\quad 0\le s\le1.
+\label{eq:q1-axis-opt}
+\end{equation}
+记有限圆柱实体为 $C_i$，第 $i$、$j$ 根介质实体之间的最短距离为
+$d_{ij}$。依据题目给出的导通判据，当 $d_{ij}\le d_0$ 时，两根介质局部导通。
+
+直接对全部圆柱对求实体距离计算量较大。为降低计算量，记两条有限轴线段的最短距离为
+\begin{equation}
+\delta_{ij}
+=
+\min_{0\le s,t\le 1}
+\|p_i(s)-p_j(t)\|_2 .
+\end{equation}
+由三角不等式有$d_{ij}\ge\delta_{ij}-2r$，因此若$d_{ij}\le d_0$，必有
+\begin{equation}
+\delta_{ij}\le 2r+d_0=61.8\,\mathrm{nm}.
+\label{eq:q1-screen-opt}
+\end{equation}
+故$\delta_{ij}>61.8\,\mathrm{nm}$的圆柱对可安全排除，剩余候选再进行有限圆柱实体距离的数值求解。该阈值由题目物理参数直接推导，不是经验参数。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{figures/q1_geometry_graph.png}
+\caption{有限圆柱几何导通关系向图网络的等价映射}
+\label{fig:q1-map-opt}
+\end{figure}
+
+\subsubsection{电极接触与整体导通模型}
+
+令$\boldsymbol u_i=\boldsymbol v_i/l_i$，圆柱半径在$x$方向上的最大投影为
+\begin{equation}
+r_{x,i}=r\sqrt{1-u_{x,i}^{2}}
+=30\sqrt{1-\left(\frac{\Delta x_i}{l_i}\right)^2}.
+\label{eq:q1-xproj-opt}
+\end{equation}
+若存在路径$\mathcal P:i_1\to i_2\to\cdots\to i_m$，则完整导通需满足
+\begin{equation}
+\left\{
+\begin{aligned}
+&\min(x_{i_11},x_{i_12})-r_{x,i_1}+5000\le d_0,\\
+&d_{i_ki_{k+1}}\le d_0,\quad k=1,\ldots,m-1,\\
+&5000-\max(x_{i_m1},x_{i_m2})-r_{x,i_m}\le d_0.
+\end{aligned}
+\right.
+\label{eq:q1-path-opt}
+\end{equation}
+
+据此构造无向图$G=(V,E)$：每根介质为一个节点，满足$d_{ij}\le1.8+10^{-7}$时连接边；与左右带电面接触的节点分别组成$V_L,V_R$。于是微构体导通等价于
+\begin{equation}
+Y=
+\begin{cases}
+1,&V_L\text{与}V_R\text{之间存在连通路径},\\
+0,&\text{否则}.
+\end{cases}
+\label{eq:q1-y-opt}
+\end{equation}
+
+
+\subsection{模型求解}
+
+本节采用分层距离判定结合广度优先搜索的方法，对介质填充结构的导通状态进行判别与通路求解。具体算法步骤如下：
+
+\begin{enumerate}
+    \textbf{步骤1: }
+    读入三组介质的端点坐标数据，针对每根圆柱依次计算轴线坐标增量、单位方向向量与局部正交基，完成距离计算前的基础准备。\\
+
+    \textbf{步骤2: }
+    逐对遍历所有圆柱：先以轴线线段最短距离$\delta_{ij}$做快速粗筛，若$\delta_{ij} \le 61.8$，再通过SLSQP算法求解有限平底圆柱的精确最短距离$d_{ij}$；当精确距离满足$d_{ij} \le 1.8\times10^{-7}$时，判定两圆柱导通，在无向导通图中加入对应无向边；循环处理直至所有圆柱对校验完毕。\\
+
+    \textbf{步骤3: }
+    识别分别与左、右带电面接触的圆柱集合，以左端圆柱为多源起点执行广度优先搜索（BFS）并记录前驱节点；若搜索可到达右端圆柱，则回溯得到一条代表性导通通路，输出相邻导体间距；若未搜索到导通路径，则计算全局最近圆柱对，输出其最短距离。
+\end{enumerate}
+
+\subsection{结果分析}
+
+三组数据的计算结果见表\ref{tab:q1-result-opt}。
+
+\begin{table}[H]
+\centering
+\caption{三个微构体的导通判定结果}
+\label{tab:q1-result-opt}
+
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.02}
+\begin{tabularx}{\textwidth}{
+>{\centering\arraybackslash}p{1.2cm}
+>{\centering\arraybackslash}p{1.7cm}
+>{\centering\arraybackslash}p{2.4cm}
+>{\centering\arraybackslash}X
+>{\centering\arraybackslash}p{1.7cm}}
+\toprule
+组别 & 介质数$n$ & 导通边数$|E|$ & 代表性跨域通路 & 判定结果\\
+\midrule
+组1 & 12 & 2 & 不存在 & 不导通\\
+组2 & 49 & 27 & $2\rightarrow12\rightarrow24\rightarrow39$ & 导通\\
+组3 & 535 & 166 & $63\rightarrow264\rightarrow216\rightarrow351$ & 导通\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+组1只有2条导通边，左右电极接触介质不属于同一连通分量，因此$Y_1=0$。组2和组3分别得到表中跨域路径，路径上相邻介质的实体间隙均为0，说明其导通并非由$1.8\,\mathrm{nm}$阈值附近的数值扰动造成，故$Y_2=Y_3=1$。尤其组3虽然介质数量大、整体连接仍较稀疏，但只要形成一个跨越左右电极的连通簇即可导通，说明宏观导通取决于网络的跨域连通性，而不是总边数大小。
+
+因此三个微构体的导通状态为
+\begin{equation}
+Y_1=0,\qquad Y_2=1,\qquad Y_3=1
+\label{eq:q1-final-opt}
+\end{equation}
+
+\subsection{模型稳定性检验}
+
+将组2、组3的代表性路径逐段代回式\eqref{eq:q1-path-opt}，首末介质满足电极接触条件，路径内部相邻介质实体间隙均为0；再用另一种连通分量合并方式复核，仍得到$(0,1,1)$。因此结果不依赖单一图搜索实现。组2、组3的证明路径均远离局部导通阈值，而组1由全图搜索确认不存在跨域路径，故在题目给定$L,r,l_A,d_0$条件下判定稳定。
+
+
+\section{问题二模型的建立与分析}
+
+\subsection{模型建立}
+
+\subsubsection{模型组合思路}
+
+问题一给出了确定构型下的导通判据，本问进一步研究介质A随机分布时的导通概率。由于介质允许相交与重叠，目标体积分数不能简单由“单根体积$\times$数量”得到；同时，单次随机微构体只能给出“导通/不导通”的二元结果，需要通过重复试验估计总体概率。
+
+因此，本问以\textbf{Monte Carlo导通概率模型}为主线，将各模块依次串联：首先随机生成介质，并利用空间点布尔并集确定实际占据体积；随后调用问题一的有限圆柱几何判定与图连通模型，将每个随机构型转化为0--1导通结果；最后重复独立试验得到不同填充量下的导通概率，并用Wilson置信区间控制统计误差。这样各层分别解决“实际加入多少介质”“单个构型是否导通”和“随机条件下有多大概率导通”三个问题。
+
+物理常数 $L=10000\,\mathrm{nm}$、$l_A=5000\,\mathrm{nm}$、
+$r=30\,\mathrm{nm}$、$d_0=1.8\,\mathrm{nm}$ 均来自题目；
+$K=200000$ 为空间体积分数的数值离散规模，Monte Carlo 试验次数 $M$
+由精度停止条件确定，二者均不是待拟合物理参数。
+
+\subsubsection{随机介质生成与实际填充量}
+
+设第$m$次模拟中第$i$根介质中心为$\boldsymbol c_{m,i}$。令$z\sim U(-1,1)$、$\theta\sim U(0,2\pi)$，则
+\begin{equation}
+\begin{aligned}
+&\boldsymbol c_{m,i}\sim U([-5000,5000]^3),\\
+&\boldsymbol u_{m,i}=
+\left(z,\sqrt{1-z^2}\cos\theta,\sqrt{1-z^2}\sin\theta\right),\\
+&\boldsymbol a_{m,i}=\boldsymbol c_{m,i}-2500\boldsymbol u_{m,i},\qquad
+\boldsymbol b_{m,i}=\boldsymbol c_{m,i}+2500\boldsymbol u_{m,i}.
+\end{aligned}
+\label{eq:q2-random-opt}
+\end{equation}
+越界部分仍采用问题一的周期边界规则。
+
+为避免重复计算相交区域，每次模拟在微构体内均匀生成$K$个空间点$\boldsymbol X_{m,j}$，定义
+\begin{equation}
+O_{m,n,j}
+=
+\mathbf 1\!\left\{
+\boldsymbol X_{m,j}\in\bigcup_{i=1}^{n}\mathcal C_{m,i}
+\right\},
+\qquad
+\widehat\phi_{m,n}=\frac1K\sum_{j=1}^{K}O_{m,n,j}.
+\label{eq:q2-volume-opt}
+\end{equation}
+对目标体积分数$\phi_k$，达到该填充量所需的最少介质数为
+\begin{equation}
+N_m(\phi_k)=\min\{n:\widehat\phi_{m,n}\ge\phi_k\}.
+\label{eq:q2-number-opt}
+\end{equation}
+该定义直接对应圆柱实体并集的实际占据体积，因此重叠区域只计算一次。
+
+\subsubsection{导通概率模型}
+
+达到$N_m(\phi_k)$后，调用问题一的几何导通模型判断左右电极是否连通，记
+\begin{equation}
+Y_{m,k}=
+\begin{cases}
+1,&\text{存在完整跨电极通路},\\
+0,&\text{否则}.
+\end{cases}
+\label{eq:q2-indicator-opt}
+\end{equation}
+进行$M$次独立试验后，体积分数$\phi_k$对应的导通概率估计为
+\begin{equation}
+\widehat p_k=\frac1M\sum_{m=1}^{M}Y_{m,k},
+\qquad
+\operatorname{Var}(\widehat p_k)=\frac{p_k(1-p_k)}{M}.
+\label{eq:q2-mc-opt}
+\end{equation}
+
+同一次随机试验中按体积分数逐步增加介质，因此高填充量结构包含低填充量结构，有
+\begin{equation}
+N_m(\phi_1)\le\cdots\le N_m(\phi_6),
+\qquad
+Y_{m,1}\le\cdots\le Y_{m,6}.
+\label{eq:q2-nested-opt}
+\end{equation}
+这既符合“增加导体不会破坏已有通路”的物理规律，也使不同填充率之间的比较建立在同一随机背景上。
+
+概率精度采用Wilson 95\%置信区间评价\upside{en_wilson}。程序每100次试验更新一次区间，当所有候选点的区间半宽均不超过0.03时停止。本次在$M=1100$次时满足条件。
+
+
+\subsection{模型求解}
+
+在上述模型基础上，采用并行自适应 Monte Carlo 方法进行数值求解。
+每次随机试验首先生成固定空间点集，并逐根随机加入介质 A，
+利用布尔并集更新空间占据状态，从而记录各目标体积分数
+$\phi_k$ 首次达到时对应的介质数量 $N_m(\phi_k)$。
+
+随后，仅对最大体积分数 $1.00\%$ 所对应的介质集合建立一次完整导通图。
+根据问题一的有限圆柱距离判据确定介质之间及介质与左右带电面的连接关系，
+再分别限制在各 $N_m(\phi_k)$ 对应的节点范围内进行 BFS 连通搜索，
+得到不同体积分数下的导通状态 $Y_{m,k}$。
+这种处理复用了同一次随机试验中的几何结构与导通图，
+避免对不同体积分数重复进行距离计算和网络构建。
+
+外层对上述随机试验进行并行重复，每完成 $100$ 次试验便更新各体积分数下的
+Monte Carlo 导通概率及 Wilson 95\% 置信区间。
+若所有候选点的置信区间半宽均不超过 $0.03$，则认为概率估计达到预设精度并停止；
+否则继续下一批随机模拟。具体求解过程如图\ref{fig:q2-flow}所示。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\textwidth]{figures/q2_mc_framework.png}
+    \caption{并行自适应 Monte Carlo 导通概率求解流程}
+    \label{fig:q2-flow}
+\end{figure}
+
+由该流程可知，单次试验完成“随机介质生成--实际填充量确定--导通图构建--不同填充率导通判定”，
+外层 Monte Carlo 则负责“重复抽样--概率统计--置信精度检验”。
+最终在 $M=1100$ 次模拟时满足停止条件，并据此得到各体积分数下的导通概率。
+\subsection{结果分析}
+
+本次模拟在$M=1100$次时达到预设精度，结果见表\ref{tab:q2-result-opt}。
+
+\begin{table}[H]
+\centering
+\caption{不同体积分数下的导通概率估计结果}
+\label{tab:q2-result-opt}
+
+\setlength{\tabcolsep}{3.4pt}
+\renewcommand{\arraystretch}{0.96}
+\begin{tabularx}{\textwidth}{
+>{\centering\arraybackslash}p{1.7cm}
+>{\centering\arraybackslash}p{3.1cm}
+>{\centering\arraybackslash}p{1.7cm}
+>{\centering\arraybackslash}p{1.8cm}
+>{\centering\arraybackslash}X}
+\toprule
+体积分数 & 平均介质数/根 & 导通次数 & 导通概率 & Wilson 95\%置信区间\\
+\midrule
+0.50\% & 356.2 & 88 & 8.00\% & [6.54\%, 9.75\%]\\
+0.60\% & 427.5 & 253 & 23.00\% & [20.61\%, 25.58\%]\\
+0.70\% & 498.9 & 527 & 47.91\% & [44.97\%, 50.86\%]\\
+0.80\% & 570.3 & 867 & 78.82\% & [76.31\%, 81.13\%]\\
+0.90\% & 642.1 & 1033 & 93.91\% & [92.34\%, 95.18\%]\\
+1.00\% & 713.5 & 1095 & 99.55\% & [98.94\%, 99.81\%]\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+介质A的体积分数为0.50\%, 0.60\%, 0.70\%, 1.00\%时，对应的微构体导通概率分别为p(0.50\%)=8.00\%, 
+p(0.60\%)=23.00\%, 
+p(0.70\%)=47.91\%, 
+p(1.00\%)=99.55\%。四舍五入后，对应的介质数量分别为356,428,499,714。
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/q2_probability_ci.pdf}
+\caption{体积分数、导通概率及平均介质数量的联合变化}
+\label{fig:q2-prob-opt}
+\end{figure}
+
+由图\ref{fig:q2-prob-opt}可见，平均介质数量随体积分数近似线性增加，而导通概率呈明显S形。$0.50\%\sim0.60\%$时概率由8.00\%增至23.00\%，新增介质主要形成局部连接；$0.60\%\sim0.80\%$时概率由23.00\%迅速增至78.82\%，说明多个局部连通簇开始合并并形成跨电极路径，是主要的连通概率快速变化区。$0.70\%$时导通概率为47.91\%，已接近50\%，因此可将临界位置判断在$0.70\%$附近；达到$0.90\%$以上后，导通概率为93.91\%和99.55\%，体系逐渐进入高概率饱和区。
+这种由局部连通簇逐步合并直至形成跨域路径的突变式增长，与三维随机细长填料连续渗流体系的临界贯通特征一致\upside{en_perc}。
+
+材料用量与导通概率的变化并不同步：每增加0.10个百分点体积分数，平均约增加72根介质，但在临界区域相同的材料增量带来更大的概率提升。这说明宏观导通并不是材料数量的简单线性叠加，而主要由随机网络是否形成跨域连通簇决定，也为问题三寻找最低可靠填充量提供了依据。
+
+\subsection{模型稳定性检验}
+
+外层概率估计的最大Wilson半宽出现在$0.70\%$处，
+\begin{equation}
+h_{\max}=0.02947<0.03,
+\label{eq:q2-halfwidth-opt}
+\end{equation}
+说明所有体积分数的概率估计均达到预设精度。对于空间点布尔并集估计，
+\begin{equation}
+SE(\widehat\phi)=\sqrt{\frac{\phi(1-\phi)}{K}},
+\label{eq:q2-space-opt}
+\end{equation}
+当$K=200000$时，$0.50\%\sim1.00\%$范围内约95\%空间离散误差为$\pm0.0309\sim\pm0.0436$个百分点，小于相邻0.10个百分点的计算节点间隔。
+
+实际概率序列
+\[
+8.00\%\rightarrow23.00\%\rightarrow47.91\%\rightarrow78.82\%
+\rightarrow93.91\%\rightarrow99.55\%
+\]
+严格单调，与式\eqref{eq:q2-nested-opt}一致。因此，从概率抽样误差、体积分数离散误差和物理单调性三个方面看，模型结果稳定。
+
+
+\section{问题三模型的建立与求解}
+
+\subsection{模型建立}
+
+\subsubsection{模型组合思路}
+
+本问要求在仅填充介质A时，使微构体导通概率不低于90\%的前提下确定最低填充量。与问题二的“给定填充量求概率”不同，本问需要反向寻找满足概率约束的最小$\phi$，因此以填充量为单一目标：
+\begin{equation}
+\min_{\phi}\ \phi,
+\qquad
+\mathrm{s.t.}\quad p(\phi)\ge0.90.
+\label{eq:q3-objective-opt}
+\end{equation}
+由于$p(\phi)$由随机三维连通结构决定，没有显式解析式，因此不能直接求根，只能依托问题二的随机模拟结果进行概率反演。
+
+本文以\textbf{单调概率反演模型}为主线：继续使用问题二的随机填充与实际体积分数模型，并调用问题一的导通判定模型获得0--1结果；再利用Monte Carlo估计$p(\phi)$，依据“填充量增加不会降低导通概率”的物理性质进行保序修正，最后在0.01个百分点网格上寻找首个达到90\%的节点。为与程序和结果图保持一致，下文仍简称该过程为MPI-AMC，但其核心是“概率单调性约束下的阈值反演”。
+
+题目中的$L,l_A,r,d_0$均为已知物理常数；$K=200000$为空间离散参数，候选网格步长0.01个百分点由题目输出精度决定，临界节点的模拟次数由置信精度控制，均不需要参数拟合。这样问题一的几何导通内核、问题二的随机概率模型与本问的阈值反演形成连续的递进关系。
+
+\subsubsection{随机填充量与导通事件}
+
+沿用问题二的布尔并集定义。对第$r$次试验，加入前$n$根介质后的实际体积分数估计为
+\begin{equation}
+\widehat\phi_r(n)=\frac1K\sum_{k=1}^{K}I_k^{(r)}(n),
+\qquad
+N_r(\phi_j)=\min\{n:\widehat\phi_r(n)\ge\phi_j\}.
+\label{eq:q3-volume-opt}
+\end{equation}
+其中$I_k^{(r)}(n)=1$表示第$k$个空间点被至少一根介质覆盖，否则为0。这样可以自动扣除圆柱重叠体积。
+
+在体积分数$\phi_j$下启用前$N_r(\phi_j)$根介质，并调用问题一导通模型，定义
+\begin{equation}
+Y_r(\phi_j)=
+\begin{cases}
+1,&\text{左右带电面之间存在完整通路},\\
+0,&\text{否则}.
+\end{cases}
+\label{eq:q3-indicator-opt}
+\end{equation}
+
+同一试验采用嵌套加料。若$\phi_i<\phi_j$，则有$N_r(\phi_i)\le N_r(\phi_j)$；增加介质不会删除原有节点和连接边，因此
+\begin{equation}
+Y_r(\phi_i)\le Y_r(\phi_j).
+\label{eq:q3-monotone-event-opt}
+\end{equation}
+对其取数学期望得到
+\begin{equation}
+p(\phi_i)\le p(\phi_j),
+\label{eq:q3-monotone-prob-opt}
+\end{equation}
+即真实导通概率关于填充体积分数单调不减。这一物理性质是阈值反演的主要约束。
+
+\subsubsection{概率估计与单调反演}
+
+候选体积分数取$\phi_j\in\{0.80\%,0.81\%,\ldots,0.90\%\}$。在$\phi_j$处累计$M_j$次独立试验，Monte Carlo估计为
+\begin{equation}
+\widehat p_j
+=
+\frac1{M_j}\sum_{r=1}^{M_j}Y_r(\phi_j),
+\qquad
+\operatorname{Var}(\widehat p_j)
+=
+\frac{p_j(1-p_j)}{M_j}.
+\label{eq:q3-mc-opt}
+\end{equation}
+
+不同节点的有限样本可能产生轻微概率反转。参考顺序约束统计中的保序回归思想\upside{cn_iso,en_iso}，本文对输入$\{\widehat p_j,M_j\}$实施加权保序回归，输出满足$0\le\widetilde p_1\le\widetilde p_2\le\cdots\le\widetilde p_m\le1$的单调概率序列。这里保序回归只用于消除与物理单调性冲突的抽样波动，不改变单次微构体的导通判定，也不额外假定$p(\phi)$的函数形式。
+
+于是题目要求的最低填充量定义为
+\begin{equation}
+\phi^*
+=
+\min\{\phi_j:\widetilde p_j\ge0.90\}.
+\label{eq:q3-threshold-opt}
+\end{equation}
+同时用Wilson 95\%置信区间$[L_j,U_j]$检验临界节点的统计余量，并定义更保守的参考值
+\begin{equation}
+\phi_{95}^*
+=
+\min\{\phi_j:L_j\ge0.90\}.
+\label{eq:q3-robust-opt}
+\end{equation}
+Wilson区间在本问中只承担不确定性评价作用，不改变式\eqref{eq:q3-threshold-opt}的主目标。
+
+\subsubsection{临界节点自适应抽样}
+
+首先对$0.80\%\sim0.88\%$进行初步模拟；若尚未跨越90\%，再扩展至$0.89\%$、$0.90\%$。找到首个满足$\widetilde p_j\ge0.90$的节点后，只对该节点及前一相邻节点追加样本。这样计算量集中于真正决定答案的局部区间，而远离阈值的节点只需保持足够的定位精度。
+
+
+
+\subsection{模型求解}
+本节采用线性插值对临界区域进行粗定位，通过嵌套蒙特卡洛仿真与有限圆柱导通判定计算导通概率，并结合保序估计和 Wilson 置信区间反演满足 90\% 导通要求的最低填充体积分数。具体求解步骤如下：
+\begin{enumerate}[label=\arabic*)]
+\item \textbf{粗定位临界区域：}依据问题二的仿真结果，采用线性插值将临界填充率估计在0.874\%附近。在此基础上，对相邻体积分数进行蒙特卡洛仿真，并结合保序概率与 Wilson 置信区间，确定导通概率达到90\%时的最低填充体积分数。
+\item \textbf{初始化候选区间：}设置$\phi=0.80\%\sim0.90\%$、步长为0.01个百分点，初始化各节点的模拟次数、导通次数及Wilson区间统计量。 \item \textbf{生成嵌套随机构型：}每次试验固定生成$\(K=200000\)
+个空间点，逐根加入随机介质A并按布尔并集更新实际填充率，记录各候选$\phi_j$首次达到时的介质根数$N_r(\phi_j)$。
+\item \textbf{判定微构体导通：}对各$N_r(\phi_j)$调用问题一的有限圆柱距离与跨电极图连通判定，得到0--1导通变量$Y_r(\phi_j)$，同一次试验中的不同填充节点共享同一随机背景。
+ \item \textbf{更新概率并自适应加样：}计算Monte Carlo概率、Wilson 95\%区间并进行加权保序修正；若尚未跨越90\%则向0.89\%、0.90\%扩展，定位后仅对临界节点及前一相邻节点追加样本。
+ \item \textbf{输出反演结果：}寻找首个满足$\widetilde p_j\ge0.90$的候选点，并同步检查Wilson下限，最终得到$0.87\%$、$0.88\%$和$0.89\%$三个关键节点，其结果见表\ref{tab:q3-result-opt}。
+ \end{enumerate}
+
+
+\subsection{结果分析}
+
+\begin{table}[H]
+\centering
+\caption{介质A临界填充量的概率反演结果}
+\label{tab:q3-result-opt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{
+>{\centering\arraybackslash}p{2.3cm}
+>{\centering\arraybackslash}p{3.0cm}
+>{\centering\arraybackslash}p{4.0cm}
+>{\centering\arraybackslash}p{2.8cm}
+}
+\toprule
+\normalsize 体积分数 & \normalsize 保守导通概率 & \normalsize Wilson 95\%区间 & \normalsize 判定\\
+\midrule
+\normalsize 0.87\% & \normalsize 88.84\% & \normalsize [87.94\%, 89.68\%] & \normalsize 未达到90\%\\
+\normalsize 0.88\% & \normalsize 90.20\% & \normalsize [89.53\%, 90.84\%] & \normalsize 点估计达标\\
+\normalsize 0.89\% & \normalsize 91.94\% & \normalsize [90.92\%, 92.84\%] & \normalsize 置信下限达标\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+由表\ref{tab:q3-result-opt}有$\widetilde p(0.87\%)=88.84\%<90\%$，而$\widetilde p(0.88\%)=90.20\%>90\%$。因此在题目要求的百分号后两位精度下，
+\begin{equation}
+\phi^*=0.88\%
+\label{eq:q3-final-opt}
+\end{equation}
+其前一网格点$0.87\%$未满足约束，故$0.88\%$同时满足“可行”和“最低”两个条件。
+
+从Wilson区间看，$0.88\%$的下限为89.53\%，说明点估计刚超过90\%，统计余量较小；$0.89\%$的下限为90.92\%，因此若额外要求“95\%置信下限也不低于90\%”，参考填充量为
+\begin{equation}
+\phi_{95}^*=0.89\%
+\label{eq:q3-robust-final-opt}
+\end{equation}
+主问题仍按题目原约束取$0.88\%$。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{q3_mpi_amc_threshold.png}
+\caption{MPI-AMC模型的介质A填充量阈值反演结果}
+\label{fig:q3-threshold-opt}
+\end{figure}
+
+图\ref{fig:q3-threshold-opt}显示概率曲线在$0.88\%$附近穿过90\%水平线，并且临界节点的模拟次数高于远离阈值的节点，说明自适应样本分配确实把计算量集中在最终答案附近。
+
+\subsubsection{临界贯通机制}
+
+$0.87\%\sim0.89\%$附近导通概率增长较快。较低填充量下，介质已形成多个局部连通簇，但这些簇之间仍存在少量关键断点；继续加入介质后，新圆柱可能连接原本分离的团簇，使局部结构转化为跨越左右电极的完整通路。因此，$0.88\%$不是某一确定圆柱数量对应的机械阈值，而是随机三维网络整体连通概率达到90\%附近的统计临界位置。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.64\textwidth]{q3_critical_number.png}
+\caption{介质A临界根数的频数及经验分布}
+\label{fig:q3-number-opt}
+\end{figure}
+
+记录每次嵌套加料中首次形成跨电极通路的圆柱数$N^*$，其90\%分位约为624根，即约90\%的随机样本在不超过624根时已经导通。由于介质允许重叠，624根不能直接按单根名义体积换算成填充量，最终答案仍以布尔并集体积分数为准。该结果说明随机空间位置和取向对首次贯通具有明显影响。
+
+\subsection{模型稳定性检验}
+
+\subsubsection{最低性与收敛性}
+
+相邻网格结果满足
+\begin{equation}
+\widetilde p(0.87\%)<0.90<\widetilde p(0.88\%),
+\qquad
+U(0.87\%)=89.68\%<90\%.
+\label{eq:q3-min-test-opt}
+\end{equation}
+因此$0.87\%$不仅点估计未达标，其95\%区间上限也低于90\%，说明$0.88\%$的最低性不是由单次抽样波动造成。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\textwidth]{q3_threshold_convergence.png}
+\caption{90\%导通概率对应体积分数的累计收敛结果}
+\label{fig:q3-convergence-opt}
+\end{figure}
+
+随着仿真次数增加，连续尺度的90\%临界体积分数逐步稳定在
+\begin{equation}
+\phi_{0.90}\approx0.878\%.
+\label{eq:q3-convergence-value-opt}
+\end{equation}
+按题目要求保留百分号后两位，有$0.878\%\rightarrow0.88\%$，与离散阈值反演完全一致，说明答案不是由网格偶然选点造成。
+
+\subsubsection{单调性与几何一致性}
+
+嵌套加料理论上保证式\eqref{eq:q3-monotone-prob-opt}，计算得到的保序概率也始终单调不减。空间搜索中的KDTree、包围盒和轴线距离只用于排除不可能导通的候选，所有保留候选仍按问题一的有限圆柱实体距离和跨电极连通条件复核。因此问题三虽然增加了概率反演和自适应抽样，但单次微构体的物理导通标准没有改变。
+
+综上，离散阈值$0.88\%$、连续收敛值$0.878\%$、$0.87\%$的Wilson上限以及$0.89\%$的Wilson下限相互一致。故在题目原始约束下，介质A最低填充量为$\phi_{\min}=0.88\%$。若额外采用95\%置信下限约束，则参考填充量为$0.89\%$。
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{问题四模型的建立与求解}
+
+\subsection{模型建立}
+
+\subsubsection{模型组合思路}
+
+前三问分别解决了单一介质A的确定性导通判定、随机条件下的导通概率估计以及满足90\%导通概率时的最低填充量。本问进一步允许介质A与介质B混合填充，并要求在$P(\text{微构体导通})\geq0.90$的条件下使材料成本最低，因此本质上是一个带随机概率约束的整数单目标优化问题。
+
+若直接对每一组$(n_A,n_B)$独立进行Monte Carlo仿真，不仅需要重复生成大量随机几何结构，而且二维候选空间较大，相邻方案之间还会受到不同随机样本的额外波动。另一方面，对于固定随机场景，增加任一种导电介质均不会破坏已有导通路径，因此导通状态对$n_A,n_B$均具有天然单调性。
+
+基于这一性质，本文采用\textbf{公共随机数可行边界成本优化模型}。其中公共随机数用于保证方案间可比性，Wilson区间用于评价概率约束的统计稳健性，均服务于最终的成本最小化目标，而不是独立设置新的优化目标。
+
+\subsubsection{决策变量、目标函数及参数来源}
+
+设介质A、B的填充数量分别为$n_A,n_B$,均取非负整数。微构体边长为$10\,\mu\text{m}$，介质A为半径$r_A=0.03\,\mu\text{m}$、高$h_A=5\,\mu\text{m}$的圆柱体；介质B为半径$r_B=0.20\,\mu\text{m}$的球体。因此单个A、B的名义体积分别为
+\begin{equation}
+V_A
+=
+\pi r_A^2h_A
+=
+\pi(0.03)^2\times5
+\approx0.01413717\,\mu\text{m}^3,
+\label{eq:q4-va}
+\end{equation}
+\begin{equation}
+V_B
+=
+\frac{4}{3}\pi r_B^3
+=
+\frac{4}{3}\pi(0.20)^3
+\approx0.03351032\,\mu\text{m}^3.
+\label{eq:q4-vb}
+\end{equation}
+
+题目给出的单位体积成本分别为$c_A^{(v)}=1.05\,\text{元}/\mu\text{m}^3$和$c_B^{(v)}=0.05\,\text{元}/\mu\text{m}^3$。故单个介质的实际投入成本为
+\begin{equation}
+c_A
+=
+c_A^{(v)}V_A
+\approx0.01484403\ \text{元},
+\qquad
+c_B
+=
+c_B^{(v)}V_B
+\approx0.001675516\ \text{元}.
+\label{eq:q4-unit-cost}
+\end{equation}
+
+虽然B的单体体积大于A，但其单位体积价格仅为A的$1/21$，因此单个B的成本约为单个A的$1/8.86$。这说明B在成本上具有明显优势，但其球形结构缺乏A的长程连接能力，因此两类介质之间存在“连接效率--材料价格”的权衡。
+
+题目要求仅最小化材料成本，因此采用单一目标函数
+\begin{equation}
+\min C(n_A,n_B)
+=
+c_A n_A+c_B n_B,
+\label{eq:q4-objective}
+\end{equation}
+即
+\begin{equation}
+\min C(n_A,n_B)
+=
+0.01484403n_A+
+0.001675516n_B
+\label{eq:q4-objective}
+\end{equation}
+
+约束条件为
+\begin{equation}
+\left\{
+\begin{aligned}
+&P(n_A,n_B)\geq0.90,\\
+&n_A,n_B\in\mathbb Z_{\geq0}.
+\end{aligned}
+\right.
+\label{eq:q4-constraints}
+\end{equation}
+
+需要说明的是，材料成本按照投入的完整介质体积计算。即使不同介质发生相交或重叠，制造过程中相应材料仍然已经投入，因此重叠部分在成本计算中不扣除；有效占据体积只在得到最优方案后用于分析空间利用效率。
+
+\subsubsection{A、B 混合介质导通模型}
+
+在一次随机场景中，介质 A 的中心在微构体内部均匀生成，其方向在单位球面上均匀生成；介质 B 的球心同样在微构体内部均匀生成。
+
+A-A 之间继续沿用问题一的有限圆柱实体距离判定。记两根介质 A 的实体为
+$C_i^A,C_j^A$，当二者最短距离不超过导通阈值
+$\delta=0.0018\,\mu\mathrm{m}$ 时认为导通。
+
+对于球形介质 B，由球体间及球体与圆柱体间的几何关系，可直接得到 B-B 与 A-B 的导通条件分别为
+\begin{equation}
+\left\{
+\begin{aligned}
+\|\bm q_i-\bm q_j\|_2 &\le 2r_B+\delta=0.4018\,\mu\mathrm{m},\\
+d(\bm q_j,C_i^A) &\le r_B+\delta .
+\end{aligned}
+\right.
+\end{equation}
+
+其中，$\bm q_i,\bm q_j$ 为介质 B 的球心，$d(\bm q_j,C_i^A)$ 表示球心到有限圆柱实体的最短距离。
+对于介质 B 与左右带电面的接触，只需判断球体边缘至带电面的距离是否不超过 $\delta$，即
+\begin{equation}
+q_{x,j}-r_B+\frac{L}{2}\le\delta,
+\qquad
+\frac{L}{2}-q_{x,j}-r_B\le\delta .
+\end{equation}
+
+介质 A 与带电面的判定仍沿用问题一中考虑圆柱径向投影后的几何距离条件。
+
+于是，将每个 A、B 介质分别视为图节点，满足上述任一局部导通条件时连接无向边；若从左电极节点出发能够到达右电极节点，则判定当前混合构型导通。程序求解中采用并查集增量维护不同介质之间的连通关系，以提高路径连通判定效率，但不改变上述物理导通判据。
+
+
+\subsubsection{公共随机数与单场景临界曲线}
+
+若每个$(n_A,n_B)$候选方案都重新生成独立随机构型，则两个相邻方案概率差异中既包含介质数量变化，又包含随机场景变化，会增加比较噪声。
+
+为此，在第$m$个随机场景中预先生成足够数量的A和B，并规定方案$(a,b)$始终使用$A_1,\ldots,A_a$及$B_1,\ldots,B_b$这一固定随机前缀。
+
+于是若$a_1\leq a_2$，$b_1\leq b_2$，则方案$(a_1,b_1)$中的所有介质都包含在方案$(a_2,b_2)$中。因为增加导电介质不会删除已有连接，有
+\begin{equation}
+Y_m(a_1,b_1)
+\leq
+Y_m(a_2,b_2),
+\label{eq:q4-monotone-y}
+\end{equation}
+其中$Y_m(a,b)\in\{0,1\}$表示第$m$个场景下方案是否导通。
+
+固定A数量$a$，定义第$m$个场景首次导通所需的B数量为
+\begin{equation}
+T_m(a)
+=
+\min
+\left\{
+b:Y_m(a,b)=1
+\right\}.
+\label{eq:q4-critical-b}
+\end{equation}
+则任意给定$b$下有
+\begin{equation}
+Y_m(a,b)
+=
+\mathbf 1\{T_m(a)\leq b\}.
+\label{eq:q4-y-from-t}
+\end{equation}
+同时，由于增加A不会使导通条件变差，因此
+\begin{equation}
+T_m(a+1)\leq T_m(a).
+\label{eq:q4-t-monotone}
+\end{equation}
+
+这说明一个场景只需逐步加入B并记录首次导通位置，就能够得到不同A数量对应的整条临界B曲线，不必对每一个二维候选重新进行完整Monte Carlo仿真。这一步是本问降低计算量的关键，也是从二维概率优化转化为“临界边界优化”的基础。
+
+\subsubsection{90\%概率可行边界}
+
+在前述公共随机数框架下，共生成M=2000个相互独立的随机场景。不同介质A数量方案在同一场景中使用相同的随机介质序列，以减小方案比较过程中的Monte Carlo波动。
+
+对于固定A数量$a$，将$T_1(a),T_2(a),T_3(a)\ldots,T_M(a)$从小到大排列为$T_{(1)}(a)
+\leq
+T_{(2)}(a)
+\leq
+T_{(3)}(a)
+\leq
+\cdots
+\leq
+T_{(M)}(a)$.
+
+给定B数量$b$，经验导通概率可写成
+\begin{equation}
+\widehat p(a,b)
+=
+\frac1M
+\sum_{m=1}^{M}
+\mathbf 1\{T_m(a)\leq b\}.
+\label{eq:q4-phat}
+\end{equation}
+
+要求$\widehat p(a,b)\geq0.90$，等价于至少1800个场景满足$T_m(a)\leq b$。因此固定$a$时，满足90\%经验导通概率的最小B数量就是第1800个顺序统计量：
+\begin{equation}
+b_P(a)
+=
+T_{(1800)}(a).
+\label{eq:q4-boundary}
+\end{equation}
+
+于是所有满足经验概率约束的方案位于边界$b=b_P(a)$及其右上方。由于对固定$a$，成本函数$C(a,b)$关于$b$严格增加，因此若$b>b_P(a)$，在不提高题目要求的最低可行性的情况下只会增加成本。所以任意全局最优方案必定位于概率可行边界上。
+
+从而原二维优化$\min_{a,b}C(a,b)$可以严格化简为
+\begin{equation}
+\min_{a} C_P(a) = c_A a + c_B b_P(a)
+\label{eq:q4-1d-opt}
+\end{equation}
+即只需要沿一条一维临界边界比较成本。
+
+\subsubsection{Wilson稳健边界}
+
+经验导通率恰好达到90\%并不意味着能够以95\%置信水平确认真实概率不低于90\%。因此在主问题答案之外，进一步利用Wilson区间评价统计安全裕量。
+
+设2000个场景中导通次数为$k$，经验概率$\widehat p=k/M$。取$z=1.96$，Wilson 95\%置信下限为
+\begin{equation}
+L_W
+=
+\frac{
+\widehat p+\dfrac{z^2}{2M}
+-
+z\sqrt{
+\dfrac{\widehat p(1-\widehat p)}{M}
++
+\dfrac{z^2}{4M^2}
+}
+}{
+1+\dfrac{z^2}{M}
+}.
+\label{eq:q4-wilson}
+\end{equation}
+
+计算可得，当$k=1827$时，$\widehat p=1827/2000=0.9135$，其Wilson下限首次达到约$L_W\approx0.9004$。因此，若进一步要求$L_W\geq0.90$，则固定$a$所需B数量取第1827个顺序统计量：
+\begin{equation}
+b_R(a)
+=
+T_{(1827)}(a).
+\label{eq:q4-robust-boundary}
+\end{equation}
+相应稳健成本边界为
+\begin{equation}
+C_R(a)
+=
+c_Aa+c_Bb_R(a).
+\label{eq:q4-robust-cost}
+\end{equation}
+
+由此可以分别得到“题目经验概率约束下的最低成本方案”和“95\%置信意义下的稳健方案”，避免把两种统计口径混为一谈。
+
+\subsection{模型求解}
+
+每个随机场景首先生成700根介质A和6000个介质B。对于A，根据边界规则生成周期裁剪片段，并预先计算A-A候选连接；对B建立空间邻域索引，用于快速筛选B-B与A-B可能连接的介质对。
+
+随后按照A数量由小到大扫描。对于固定$a$，先激活对应的A节点及其连接关系；若仅靠A已经贯通，则记录$T_m(a)=0$；否则按照编号依次加入B，并增量更新B与电极、B-B及A-B连接，首次出现左右电极属于同一连通分量时记录当前B数量为$T_m(a)$。
+
+由于$T_m(a+1)\leq T_m(a)$，前一个A数量得到的临界B值可作为后续搜索上界，从而避免重复增加无必要的B。与此同时，利用当前最优成本设置成本上界，当继续增加B已经不可能产生更低成本时停止该场景的无效搜索。
+
+汇总2000条临界曲线后，分别取第1800和1827顺序统计量，得到经验90\%边界和Wilson稳健边界，再沿边界计算$C_P(a), C_R(a)$，最终选择其中最小值。
+
+\subsection{结果分析}
+
+\subsubsection{最低成本方案}
+
+计算得到四类代表性方案如表\ref{tab:q4-main-result}所示。
+
+\begin{table}[H]
+\centering
+\caption{问题四代表性填充方案与成本}
+\label{tab:q4-main-result}
+
+\setlength{\tabcolsep}{3.2pt}
+\renewcommand{\arraystretch}{1.02}
+\begin{tabularx}{\textwidth}{
+>{\centering\arraybackslash}p{2.0cm}
+>{\centering\arraybackslash}p{1.1cm}
+>{\centering\arraybackslash}p{1.1cm}
+>{\centering\arraybackslash}p{1.7cm}
+>{\centering\arraybackslash}p{1.7cm}
+>{\centering\arraybackslash}p{1.9cm}
+>{\centering\arraybackslash}p{1.9cm}
+>{\centering\arraybackslash}X}
+\toprule
+方案 & A数量 & B数量 & A体积分数 & B体积分数 & 总名义填充率 & 有效占据率 & 总成本/元\\
+\midrule
+纯A基准 & 613 & 0 & 0.8666\% & 0 & 0.8666\% & 0.8588\% & 9.0994\\
+纯B基准 & 0 & 10913 & 0 & 36.5698\% & 36.5698\% & -- & 18.2849\\
+最优混合 & 594 & 131 & 0.8397\% & 0.4390\% & 1.2787\% & 1.2602\% & \textbf{9.0368}\\
+稳健混合 & 602 & 137 & 0.8511\% & 0.4591\% & 1.3101\% & 1.2903\% & \textbf{9.1656}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+因此，在2000个公共随机场景下，以经验导通概率不低于90\%作为题目约束时，得到
+\begin{equation}
+n_A^*=594,\qquad n_B^*=131
+\label{eq:q4-best-count}
+\end{equation}
+对应最低成本
+\begin{equation}
+C_{\min}=9.0368\ \text{元}
+\label{eq:q4-best-cost}
+\end{equation}
+
+其中介质A成本为
+\begin{equation}
+594\times0.01484403
+\approx8.8174\ \text{元},
+\label{eq:q4-a-cost}
+\end{equation}
+介质B成本为
+\begin{equation}
+131\times0.001675516
+\approx0.2195\ \text{元}.
+\label{eq:q4-b-cost}
+\end{equation}
+
+可见最优方案仍然主要由A承担成本，B只占总成本的约2.43\%。这说明B在最优组合中的作用并不是大规模替代A，而是以较低成本补齐A长程骨架中的少量关键断点。
+
+与程序内纯A基准相比，最优混合方案成本下降
+\begin{equation}
+\frac{9.0994-9.0368}{9.0994}
+\times100\%
+\approx0.688\%.
+\label{eq:q4-saving-a}
+\end{equation}
+与纯B方案相比则节约约50.58\%。这说明球形B虽然单位体积价格低，但其长程连接能力较弱，仅使用B需要极高体积分数才能形成跨域网络。
+
+\subsubsection{90\%可行边界的物理含义}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/第四问图一_九成导通可行边界.png}
+\caption{90\%导通可行边界、成本等值线与最优方案}
+\label{fig:q4-boundary}
+\end{figure}
+
+图\ref{fig:q4-boundary}中的蓝色临界曲线表示，在固定A填充水平下使经验导通率首次达到90\%所需的最小B填充量。曲线整体随A填充量增加而下降，体现了A与B之间的替代关系，但是这种替代并不是等效的线性交换。
+
+A具有较高长径比，一根A能够跨越较大的空间尺度，因此更适合构建长程导电骨架；B虽然单位成本低，但球形结构只能提供较短距离的局部连接，更适合充当骨架间的“桥接节点”。
+
+因此在A数量较少时，需要大量B才能弥补长程连接不足，可行边界较高；随着A逐渐形成主骨架，所需B数量快速下降。接近最优区域时，只需少量B填补少数临界断点即可显著降低所需A数量。
+
+沿边界减少1根A所节省的成本为
+\[
+c_A\approx0.014844\ \text{元},
+\]
+只有当为维持90\%导通需要增加的B满足
+\begin{equation}
+\Delta n_B
+<
+\frac{c_A}{c_B}
+\approx8.86
+\label{eq:q4-marginal}
+\end{equation}
+时，减少A才有利于降低总成本。因此，最优点实际上位于“每减少1根A需要增加多少B”的边际替代率由低于8.86转为高于8.86附近。这从成本角度解释了为何最低点出现在594根A附近，而不是一直减少A并用低价B替代。
+
+\subsubsection{边界成本曲线分析}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.76\textwidth]{figures/第四问图二_边界方案总成本.png}
+\caption{点估计边界与Wilson稳健边界上的成本变化}
+\label{fig:q4-cost-boundary}
+\end{figure}
+
+沿90\%经验可行边界计算总成本后，曲线先下降后上升，并在
+\[
+(a,b)=(594,131)
+\]
+处取得最低值9.0368元。
+
+A数量较少时，虽然A成本下降，但为了维持90\%导通需要快速增加B，导致B的累计成本抵消甚至超过A的节约量，因此总成本较高。随着A增加，长程骨架逐渐完善，临界B数量快速减少，总成本不断下降；到达594根附近后，继续增加A所带来的B减少已经不足以弥补新增A成本，于是总成本重新上升\upcite{ref9}。
+
+因此成本最低点不是简单由“A贵、B便宜”决定，而是由两类介质在可行边界上的\textbf{边际替代效率与单体成本共同决定}。
+
+Wilson稳健边界的成本曲线整体高于经验边界，最终最低点为
+\[
+n_A=602,\qquad n_B=137,
+\]
+对应
+\[
+C_R=9.1656\ \text{元}.
+\]
+相较经验最优方案，稳健方案增加成本
+\[
+9.1656-9.0368
+=
+0.1288\ \text{元},
+\]
+相对增幅约1.425\%。可以将这部分增加成本理解为为统计可靠性支付的“安全成本”。
+
+\subsubsection{不同介质组合的成本机理}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.80\textwidth]{figures/第四问图三_各方案成本构成.png}
+\caption{纯介质与混合方案的A/B成本构成}
+\label{fig:q4-cost-composition}
+\end{figure}
+
+纯A方案采用613根A，总成本为9.0994元；其优点是高长径比介质能够高效形成长程路径，但单体价格较高。
+
+纯B方案虽然单位体积价格仅为A的$1/21$，却需要10913个球体才能使经验导通概率达到90\%，总填充率高达36.5698\%，最终成本达到18.2849元。这一结果说明，“单位材料便宜”并不意味着“整体导电方案便宜”。若介质几何结构导致连接效率低，需要投入的总体积可能大幅增加，从而抵消价格优势。
+
+最优混合方案中，将A数量由纯A基准的613根降低到594根，即减少19根A；与此同时只需增加131个B。减少19根A可节约
+\[
+19c_A
+\approx0.2820\ \text{元},
+\]
+增加131个B仅增加
+\[
+131c_B
+\approx0.2195\ \text{元},
+\]
+净节约约$0.0625\ \text{元}$,
+与总成本由9.0994元降至9.0368元完全一致。
+
+因此导体B的主要价值可以概括为\textbf{“低成本局部桥接”}，而导体A的主要作用为\textbf{“长程骨架构建”}。两类介质承担不同尺度上的连接功能，这正是混合填充能够优于纯介质方案的原因。
+
+\subsection{模型稳定性检验}
+
+\subsubsection{Wilson置信稳定性}
+
+点估计最优方案在2000个随机场景中的导通次数恰为1800次，因此
+\[
+\widehat p
+=
+\frac{1800}{2000}
+=
+0.9000.
+\]
+但其Wilson 95\%置信下限约为
+\[
+L_W\approx0.8861<0.90.
+\]
+这说明“2000次仿真中90\%导通”与“95\%置信确认真实导通概率达到90\%”并不是同一个条件。
+
+当成功次数至少增加至1827次时，
+\[
+\widehat p=0.9135,
+\]
+Wilson下限达到约0.9004。按照这一更严格条件，成本最低的方案变为602根导体A和137个导体B，总成本为9.1656元，此方案作为额外的95\%置信稳健方案单独给出。
+
+\subsubsection{近优邻域稳定性}
+
+在最优点附近，可行边界上的代表性方案如表\ref{tab:q4-near-opt}所示。
+
+\begin{table}[H]
+\centering
+\caption{最优点附近的可行边界方案}
+\label{tab:q4-near-opt}
+
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.02}
+\begin{tabularx}{0.90\textwidth}{
+>{\centering\arraybackslash}p{1.6cm}
+>{\centering\arraybackslash}p{1.6cm}
+>{\centering\arraybackslash}p{2.4cm}
+>{\centering\arraybackslash}p{2.2cm}
+>{\centering\arraybackslash}X}
+\toprule
+A数量 & B数量 & 经验导通率 & 总成本/元 & 相对最优增幅\\
+\midrule
+592 & 162 & 0.9000 & 9.0591 & 0.247\%\\
+593 & 152 & 0.9000 & 9.0572 & 0.226\%\\
+594 & 131 & 0.9000 & 9.0368 & 0\\
+595 & 125 & 0.9005 & 9.0416 & 0.053\%\\
+596 & 114 & 0.9000 & 9.0380 & 0.013\%\\
+597 & 114 & 0.9000 & 9.0529 & 0.178\%\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+可以看到，594根A对应严格最低点，但596根A、114个B方案仅高
+\[
+9.0380-9.0368
+=
+0.0012\ \text{元}
+\]
+相对差异只有约0.013\%。
+
+这说明成本曲线在最优点附近较平坦。有限Monte Carlo样本发生变化时，最优整数对可能在594--596根A附近轻微移动，但最低成本水平本身变化很小。因此第四问的稳健结论应分成两层：一是本次2000场景下精确最优整数方案为$(594,131)$；二是成本意义上的近优区域比较稳定，说明结论并不依赖一个尖锐的孤立最优点。
+
+\subsubsection{Monte Carlo收敛性检验}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/第四问图四_蒙特卡洛收敛曲线.png}
+\caption{最低成本与最优A数量随累计场景数的收敛过程}
+\label{fig:q4-convergence}
+\end{figure}
+
+随着累计随机场景数增加，90\%顺序统计量不断更新，因此前期最低成本及对应A数量存在一定波动。
+
+当样本量逐渐增加后，最低成本收敛到约9.04元附近的狭窄范围，最优A数量也主要集中在594--596根之间。全部2000个场景计算结束后，最终确定为
+\[
+n_A=594,\qquad C_{\min}=9.0368\ \text{元}.
+\]
+
+因此图中同时体现出两个特点：第一，最优整数数量对有限样本较为敏感，在邻近整数间存在小幅跳动；第二，最低成本曲线的波动明显小于最优整数数量的波动，说明成本结论比具体整数点更加稳定。这与近优邻域检验所得结果一致。
+
+\subsubsection{公共随机数与单调性检验}
+
+对于同一随机场景，所有候选方案使用完全相同的A、B随机前缀，因此固定$a$时$Y_m(a,b)$关于$b$单调不减，而临界函数满足
+\[
+T_m(a+1)\leq T_m(a).
+\]
+
+这一理论性质在程序得到的临界曲线上保持成立。相比对每个候选方案重新生成独立随机构型，公共随机数使相邻方案之间的比较只反映“增加了多少A或B”，而不是同时混入新的随机空间结构，因此降低了可行边界的比较噪声。
+
+可行边界整体随A增加而下降，只有由整数数量和有限样本顺序统计量造成的细小阶梯变化，没有出现违反物理规律的大幅反向变化，说明随机耦合与临界曲线构造具有良好一致性。
+
+\subsubsection{有效占据率与重叠检验}
+
+由于成本按名义投入体积计算，而介质之间允许相互贯穿，进一步利用随机空间点估计三类方案的实际布尔并集体积。
+
+结果为
+\[
+\text{纯A：}\quad
+0.8666\%\rightarrow0.8588\%,
+\]
+\[
+\text{最优混合：}\quad
+1.2787\%\rightarrow1.2602\%,
+\]
+\[
+\text{稳健混合：}\quad
+1.3101\%\rightarrow1.2903\%.
+\]
+
+定义重叠损失率
+\begin{equation}
+\eta_{\rm overlap}
+=
+\frac{
+\phi_{\rm nominal}-\phi_{\rm effective}
+}{
+\phi_{\rm nominal}
+}
+\times100\%.
+\label{eq:q4-overlap}
+\end{equation}
+
+则三类方案分别约为
+\[
+0.900\%,\qquad
+1.447\%,\qquad
+1.511\%.
+\]
+
+最优混合方案的重叠损失率仅约1.45\%，说明其成本优势不是依靠大量介质重合造成的“名义填充虚高”，而主要来自A、B两种几何形态在网络连接中的互补作用。
+
+\subsection{本问结果}
+
+综上，利用混合介质导通模型、公共随机场景临界曲线和90\%概率可行边界，将原二维随机整数优化问题转化为沿临界边界的一维成本最小化问题。
+
+在2000个公共随机场景下，以题目要求的经验导通概率不低于90\%作为约束，最低成本方案为
+\begin{equation}
+n_A=594,\qquad n_B=131
+\label{eq:q4-answer-count}
+\end{equation}
+其中A、B名义体积分数分别为
+\begin{equation}
+0.8397\%,\qquad0.4390\%,
+\label{eq:q4-tijifenshu}
+\end{equation}
+总名义填充率为
+\begin{equation}
+1.2787\%,
+\label{eq:q4-tianchonglv}
+\end{equation}
+对应最低材料成本
+\begin{equation}
+C_{\min}=9.0368\ \text{元}.
+\label{eq:q4-answer-cost}
+\end{equation}
+
+若进一步要求Wilson 95\%置信下限仍不低于90\%，则推荐采用$n_A=602,n_B=137$的填充方案，对应总成本$C_{\rm robust}=9.1656\ \text{元}$。
+
+
+从材料作用机理看，A依靠高长径比形成跨尺度导电骨架，B则以较低成本连接骨架中的局部断点。最优方案并不是用廉价B完全替代A，而是利用两种介质在不同空间尺度上的连接互补，以少量B降低所需A数量，从而获得最低总成本。
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{模型的评价}
+
+\subsection{模型的优点}
+
+\begin{enumerate}[itemindent=2em]
+
+\item \textbf{模型递进关系清晰。}
+
+从有限圆柱几何导通判定逐步扩展到随机导通概率、
+临界填充量和混合介质成本优化，
+各问题共用统一的物理导通判据，
+前后模型具有较好的衔接性。
+
+\item \textbf{兼顾物理意义与统计可靠性。}
+
+模型采用有限介质实体距离、实际布尔并集体积分数和Wilson置信区间，
+能够同时反映微构体的三维几何特征和随机导通特征，
+所得结果具有较好的可解释性。
+
+\item \textbf{计算效率较高。}
+
+通过安全距离初筛、嵌套加料、临界节点自适应抽样及公共随机数可行边界等方法，
+减少了大量重复几何计算和无效随机模拟，
+提高了整体求解效率。
+
+\end{enumerate}
+
+
+\subsection{模型的缺点}
+
+\begin{enumerate}[itemindent=2em]
+
+\item \textbf{随机模拟仍存在一定计算量。}
+
+导通概率和临界填充量需要通过大量Monte Carlo随机试验进行估计，
+当微构体规模进一步扩大时，计算时间仍会明显增加。
+
+\item \textbf{部分实际物理因素进行了简化。}
+
+模型主要以几何距离作为介质导通判据，
+没有进一步考虑接触电阻、电场强度、温度及材料实际电导率差异等因素。
+
+\item \textbf{第四问的边界处理仍可进一步完善。}
+
+现有第四问程序对介质B的周期边界邻接处理尚不完整，
+后续可补充B的周期镜像处理并重新计算，
+进一步提高混合介质模型的几何一致性。
+
+\end{enumerate}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 参考文献
+
+% 这里对于参考文献的标注本来可以直接写在bib文件中来使用，但是用于这个文件无法自定义官方要求的ai使用的引用说明（DeepSeek,  DeepSeek-chat-v3.1,  深度求索(DeepSeek),  2025-09-06.），所以我们给出以下自定义解决的方案。
+
+\nocite{*}
+\begin{center}
+\textbf{\Large AI工具使用说明}
+\end{center}
+本参赛队在竞赛过程中使用了 AI 工具，主要用于建模思路辅助梳理、论文语言润色、图表与流程图设计建议、LaTeX 排版优化以及代码调试与错误排查。AI 工具仅作为辅助工具使用，赛题理解、模型选择、公式推导、参数设定、程序运行、结果分析及最终结论均由参赛队成员独立完成并审核确认。详细使用情况见支撑材料。
+
+% {99} 表示序号最多为两位数，留出足够宽度
+\begin{thebibliography}{99} 
+
+% 遵循 GB/T 7714-2015
+\bibitem{cn_perc1} 代坤, 张荣正, 郑国强, 等. 具有隔离结构的导电高分子复合材料的研究进展[J]. 高分子通报, 2012, 25(6): 10--17.
+\bibitem{cn_perc2} 曹杰, 卢灿辉, 吴晓东, 等. 聚合物加工中微纳导电网络构筑及其传感器应用研究进展[J]. 高分子通报, 2017, 30(10): 89--95. DOI: 10.14028/j.cnki.1003-3726.2017.10.009.
+\bibitem{cn_mc} 王璐. 蒙特卡罗方法和统计计算[M]. 北京: 机械工业出版社, 2022.
+\bibitem{cn_iso} 史宁中. 保序回归与最大似然估计[J]. 应用概率统计, 1993, 9(2): 203--215.
+\bibitem{en_perc} BALBERG I, ANDERSON C H, ALEXANDER S, et al. Excluded volume and its relation to the onset of percolation[J]. Physical Review B, 1984, 30(7): 3933--3943. DOI: 10.1103/PhysRevB.30.3933.
+\bibitem{en_wilson} WILSON E B. Probable inference, the law of succession, and statistical inference[J]. Journal of the American Statistical Association, 1927, 22(158): 209--212. DOI: 10.1080/01621459.1927.10502953.
+\bibitem{en_iso} BARLOW R E, BRUNK H D. The isotonic regression problem and its dual[J]. Journal of the American Statistical Association, 1972, 67(337): 140--147. DOI: 10.1080/01621459.1972.10481216.
+\bibitem{en_crn} GLASSERMAN P, YAO D D. Some guidelines and guarantees for common random numbers[J]. Management Science, 1992, 38(6): 884--908. DOI: 10.1287/mnsc.38.6.884.
+\bibitem{ref9} OPENAI. ChatGPT（GPT-5.6 Thinking）[CP/OL]. [2026-08-01]. https://chatgpt.com/.
+\end{thebibliography}
+
+\clearpage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 附录
+\begin{appendices}
+
+\section{文件列表}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{LL}
+\toprule
+文件名 & 功能描述 \\
+\midrule
+p1.py & 问题一程序代码 \\
+p2.py & 问题二程序代码 \\
+p3.py & 问题三程序代码 \\
+p4.py & 问题四程序代码 \\
+\bottomrule
+\end{tabularx}
+\label{tab:文件列表}
+\end{table}
+
+\section{代码}
+
+\noindent\textbf{p1.py：问题一程序代码}
+\lstinputlisting[language=Python]{code/p1.py}
+
+\clearpage
+\noindent\textbf{p2.py：问题二程序代码}
+\lstinputlisting[language=Python]{code/p2.py}
+
+\clearpage
+\noindent\textbf{p3.py：问题三程序代码}
+\lstinputlisting[language=Python]{code/p3.py}
+
+\clearpage
+\noindent\textbf{p4.py：问题四程序代码}
+\lstinputlisting[language=Python]{code/p4.py}
+
+\end{appendices}
+
+\end{document}
